@@ -1,0 +1,183 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum OpportunityType {
+  HACKATHON
+  INTERNSHIP
+  EVENT
+  SCHOLARSHIP
+}
+
+enum ApplicationStatus {
+  SAVED
+  PLANNING
+  APPLIED
+  ASSESSMENT
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String          @id @default(uuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  role         String          @default("STUDENT")
+  avatarUrl    String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  studentProfile StudentProfile?
+  applications   Application[]
+  savedOpps      SavedOpportunity[]
+  teamsLed       Team[]
+  teamMemberships TeamMember[]
+  joinRequests   TeamJoinRequest[]
+  notifications  Notification[]
+}
+
+model StudentProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  degree      String   @default("B.Tech Computer Science")
+  year        String   @default("3rd Year")
+  college     String   @default("ABC College")
+  skills      String   @default("Python,React,JavaScript,Machine Learning,UI/UX")
+  interests   String   @default("Web Dev,AI,Hackathons")
+  githubUrl   String?
+  linkedinUrl String?
+  resumeUrl   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Opportunity {
+  id              String          @id @default(uuid())
+  title           String
+  type            String          @default("HACKATHON")
+  organizer       String
+  organizerType   String          @default("College Organization")
+  dateRange       String
+  deadline        String
+  mode            String          @default("Online")
+  location        String?
+  teamSize        String          @default("2 - 4")
+  prize           String?
+  requiredSkills  String          @default("Problem Solving")
+  about           String
+  eligibility     String          @default("Open to all college students")
+  officialSource  String
+  applyUrl        String
+  isVerified      Boolean         @default(true)
+  isFeatured      Boolean         @default(false)
+  reviewStatus    String          @default("APPROVED")
+  rejectionReason String?
+  iconCode        String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  applications    Application[]
+  savedBy         SavedOpportunity[]
+  teams           Team[]
+}
+
+model SavedOpportunity {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, opportunityId])
+}
+
+model Application {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  status        String      @default("APPLIED")
+  appliedDate   DateTime    @default(now())
+  notes         String?
+  updatedAt     DateTime    @updatedAt
+}
+
+model Team {
+  id            String      @id @default(uuid())
+  name          String
+  category      String      @default("Hackathon")
+  targetEvent   String
+  currentMembers Int        @default(1)
+  maxMembers    Int         @default(4)
+  neededCount   Int         @default(2)
+  requiredSkills String     @default("Python,React")
+  description   String
+  leaderId      String
+  leader        User        @relation(fields: [leaderId], references: [id], onDelete: Cascade)
+  opportunityId String?
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  members       TeamMember[]
+  joinRequests  TeamJoinRequest[]
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("Member")
+  joinedAt  DateTime @default(now())
+
+  @@unique([teamId, userId])
+}
+
+model TeamJoinRequest {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("PENDING")
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("GENERAL")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

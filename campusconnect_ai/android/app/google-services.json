@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "547807580190",
+    "project_id": "zyven-41288",
+    "storage_bucket": "zyven-41288.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:547807580190:android:dcb2237ab413711ed75e0f",
+        "android_client_info": {
+          "package_name": "com.campusconnect.ai.campusconnect_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "547807580190-g1v0dfdim2t5k8bh46jq50mgqm70l3kf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.campusconnect.ai.campusconnect_ai",
+            "certificate_hash": "9211df9d9c5c8ce8c94d2303742d29b3ceb2c902"
+          }
+        },
+        {
+          "client_id": "547807580190-oqqhjoh3gmg3406to9rqe5vkmn0g971u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeIc7MLpyIqMOKMc07BPwvH-8DGB_zplY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "547807580190-oqqhjoh3gmg3406to9rqe5vkmn0g971u.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "547807580190-auiifckb1gvp8djlhl2b9ronagp2rv2m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.campusconnect.ai.campusconnectAi"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

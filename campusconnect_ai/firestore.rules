@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isNonEmptyString(val) {
+      return val is string && val.size() > 0;
+    }
+
+    // Read-only admin allowlist; grant via Firebase Console or Admin SDK only.
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Pending admin access requests created by AdminSignUpScreen.
+    match /admin_requests/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.status == 'pending' &&
+        isNonEmptyString(request.resource.data.email) &&
+        isNonEmptyString(request.resource.data.name);
+      allow update, delete: if isAdmin();
+    }
+
+    // User & StudentProfile documents.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) &&
+        request.resource.data.id == uid &&
+        request.resource.data.role == 'student' &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.isVerified == false &&
+        isNonEmptyString(request.resource.data.email);
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.status == resource.data.status &&
+        request.resource.data.isVerified == resource.data.isVerified &&
+        request.resource.data.id == resource.data.id
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Opportunities collection (synced by Python Admin SDK + Admin portal + Student submissions).
+    match /opportunities/{oppId} {
+      allow read: if isAdmin() ||
+        (resource.data.reviewStatus == 'approved' && resource.data.isActive == true) ||
+        (isSignedIn() && resource.data.submittedByUid == request.auth.uid);
+
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.resource.data.reviewStatus == 'pending' &&
+        request.resource.data.isVerified == false &&
+        request.resource.data.isFeatured == false &&
+        request.resource.data.submittedByUid == request.auth.uid &&
+        isNonEmptyString(request.resource.data.title) &&
+        isNonEmptyString(request.resource.data.organizer) &&
+        isNonEmptyString(request.resource.data.applyUrl)
+      );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // Saved opportunities (bookmarks).
+    match /saved_opportunities/{docId} {
+      allow read, delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isNonEmptyString(request.resource.data.opportunityId);
+    }
+
+    // Student applications & external application tracking.
+    match /applications/{appId} {
+      allow read: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isNonEmptyString(request.resource.data.title);
+      allow update: if isSignedIn() &&
+        (isAdmin() || (
+          resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId
+        ));
+      allow delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Teams & collaboration.
+    match /teams/{teamId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.leaderId == request.auth.uid &&
+        isNonEmptyString(request.resource.data.name);
+      allow update, delete: if isSignedIn() &&
+        (resource.data.leaderId == request.auth.uid || isAdmin());
+    }
+
+    match /team_members/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /team_join_requests/{reqId} {
+      allow read: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid ||
+         resource.data.leaderId == request.auth.uid ||
+         isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow update: if isSignedIn() &&
+        (resource.data.leaderId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // User notifications.
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        request.resource.data.userId == request.auth.uid
+      );
+      allow update: if isSignedIn() &&
+        (isAdmin() || (
+          resource.data.userId == request.auth.uid &&
+          request.resource.data.userId == resource.data.userId
+        ));
+      allow delete: if isAdmin();
+    }
+
+    // Sync metadata (read-only for signed-in app users, written by Python Admin SDK).
+    match /sync_metadata/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Admin-only logs, sync history, and organizers.
+    match /sync_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /organizers/{orgId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /admin_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.reporterId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.reporterId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
