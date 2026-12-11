@@ -27,11 +27,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: "sync/requirements.txt"
 
       - name: Install Python dependencies
-        run: python -m pip install --no-cache-dir -r sync/requirements.txt
+        run: python -m pip install -r sync/requirements.txt
 
       - name: Run opportunity collector and sync to Firestore
         env:
